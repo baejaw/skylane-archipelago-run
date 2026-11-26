@@ -1,4 +1,4 @@
-// Skylane: Archipelago Run — hand-in program (Node 22, standard library
+// CYBERWING: Purple Protocol — hand-in program (Node 22, standard library
 // only). The game itself is the static game/ folder beside this file; this
 // program copies game/ and screenshots/ to the output directory and writes
 // dossier.json there with the vendored make.fun library, exactly as the

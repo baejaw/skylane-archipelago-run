@@ -1,40 +1,43 @@
-// All sound is synthesised with Web Audio: a low engine hum whose pitch
-// follows airspeed, a two-note chime for a ring, a soft thud for a hit and
-// a small fanfare for a landing. No audio files, no network.
+// All sound is synthesised with Web Audio: a synthwave engine hum whose
+// pitch follows airspeed (and screams up under afterburner), a two-note
+// chime for a data gate, a zap for an energy cell, a thud for a storm hit
+// and a small fanfare for a landing. No audio files, no network.
 export function createAudio() {
   let ctx = null; let engine = null; let engineGain = null; let muted = false;
   function ensure() {
-    if (ctx) return true;
-    try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      engine = ctx.createOscillator(); engine.type = 'sawtooth'; engine.frequency.value = 62;
-      const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 320;
-      engineGain = ctx.createGain(); engineGain.gain.value = 0.0;
-      engine.connect(filter); filter.connect(engineGain); engineGain.connect(ctx.destination);
-      engine.start();
-    } catch { ctx = null; return false; }
-    return true;
+    if (ctx || !window.AudioContext) return;
+    ctx = new window.AudioContext();
+    engine = ctx.createOscillator(); engine.type = 'sawtooth'; engine.frequency.value = 52;
+    const sub = ctx.createOscillator(); sub.type = 'square'; sub.frequency.value = 26;
+    engineGain = ctx.createGain(); engineGain.gain.value = 0;
+    const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 420;
+    engine.connect(filter); sub.connect(filter); filter.connect(engineGain); engineGain.connect(ctx.destination);
+    engine.start(); sub.start();
   }
-  function tone(freq, at, dur, type, vol) {
-    if (!ensure() || muted) return;
+  function tone(freq, t0, dur, type = 'sine', vol = 0.16) {
+    if (!ctx || muted) return;
     const o = ctx.createOscillator(); const g = ctx.createGain();
     o.type = type; o.frequency.value = freq;
-    g.gain.setValueAtTime(vol, ctx.currentTime + at);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + dur);
-    o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + dur);
+    g.gain.setValueAtTime(vol, ctx.currentTime + t0);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t0 + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(ctx.currentTime + t0); o.stop(ctx.currentTime + t0 + dur + 0.02);
   }
   return {
     unlock() { ensure(); if (ctx && ctx.state === 'suspended') ctx.resume(); },
-    update(speed, flying) {
+    toggleMute() { muted = !muted; if (engineGain) engineGain.gain.value = 0; return muted; },
+    isMuted() { return muted; },
+    update(speed, flying, boosting) {
       if (!ctx || !engine) return;
-      engine.frequency.value = 46 + speed * 0.42;
-      engineGain.gain.value = muted || !flying ? 0 : 0.035;
+      const target = muted || !flying ? 0 : 0.05 + (boosting ? 0.035 : 0);
+      engineGain.gain.setTargetAtTime(target, ctx.currentTime, 0.12);
+      engine.frequency.setTargetAtTime(46 + speed * (boosting ? 0.55 : 0.36), ctx.currentTime, 0.1);
     },
-    ring() { tone(880, 0, 0.16, 'sine', 0.16); tone(1318, 0.09, 0.24, 'sine', 0.14); },
-    miss() { tone(220, 0, 0.18, 'triangle', 0.08); },
-    hit() { tone(96, 0, 0.3, 'square', 0.16); tone(58, 0, 0.38, 'sawtooth', 0.12); },
-    land() { tone(523, 0, 0.18, 'sine', 0.14); tone(659, 0.14, 0.18, 'sine', 0.14); tone(784, 0.28, 0.34, 'sine', 0.15); },
-    toggleMute() { muted = !muted; return muted; },
-    get muted() { return muted; },
+    ring() { tone(880, 0, 0.14, 'triangle'); tone(1318, 0.09, 0.2, 'triangle'); },
+    miss() { tone(196, 0, 0.22, 'sine', 0.1); },
+    cell() { tone(1560, 0, 0.08, 'square', 0.07); tone(2093, 0.05, 0.12, 'square', 0.06); },
+    nearMiss() { tone(1174, 0, 0.1, 'triangle', 0.1); },
+    hit() { tone(82, 0, 0.3, 'sawtooth', 0.2); tone(55, 0.02, 0.34, 'square', 0.14); },
+    landed() { tone(523, 0, 0.16, 'triangle'); tone(659, 0.12, 0.16, 'triangle'); tone(784, 0.24, 0.3, 'triangle'); },
   };
 }

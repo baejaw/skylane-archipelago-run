@@ -1,32 +1,37 @@
 // Deterministic screenshot scenes behind ?shot=start|play|approach|end.
 // Each scene sets the real world state directly (no fake rendering), so a
 // screenshot is exactly what the game draws in that situation.
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
-
 export function stageShot(name, world) {
   const { state, course } = world;
   world.reset();
   if (name === 'play') {
     const ring = course.rings[3];
-    for (const c of course.clouds) if (Math.abs(c.z - ring.z) < 1750) c.passed = true;
-    state.distance = ring.z - 620; state.x = ring.x - 55; state.alt = ring.alt + 42;
-    state.speed = 148; state.bank = -0.14; state.ringsHit = 3; state.score = 385; state.combo = 2;
-    state.time = 21; state.message = ''; state.messageT = 0;
-    return { screen: SCREEN_PLAY, best: 385 };
+    state.distance = ring.z - 620; state.x = ring.x - 46; state.alt = ring.alt + 34;
+    state.bank = 0.18; state.pitchVis = 0.08; state.speed = 168;
+    state.score = 1450; state.ringsHit = 3; state.combo = 3; state.bestCombo = 3;
+    state.cellsGot = 2; state.energy = 64; state.boosting = true;
+    state.message = ''; state.messageT = 0;
+    for (let i = 0; i < 3; i += 1) { course.rings[i].passed = true; course.rings[i].hit = true; }
+    for (const c of course.clouds) if (c.z < state.distance - 60) c.passed = true;
+    for (const c of course.cells) if (c.z < state.distance - 60) c.passed = true;
+    return 'play';
   }
   if (name === 'approach') {
-    for (const c of course.clouds) if (c.z > course.runwayZ - 2600) c.passed = true;
-    state.distance = course.runwayZ - 780; state.x = 18; state.alt = 335;
-    state.speed = 116; state.bank = 0.05; state.ringsHit = 13; state.score = 1640; state.combo = 4;
-    state.time = 74; state.message = 'FINAL — RUNWAY AHEAD'; state.messageT = 2;
-    return { screen: SCREEN_PLAY, best: 1640 };
+    state.distance = course.runwayZ - 1250; state.x = 14; state.alt = 330;
+    state.bank = -0.05; state.speed = 118; state.score = 2380;
+    state.ringsHit = 12; state.cellsGot = 6; state.energy = 47; state.bestCombo = 5;
+    state.message = ''; state.messageT = 0;
+    for (const r of course.rings) { r.passed = true; r.hit = true; }
+    for (const c of course.clouds) c.passed = true;
+    for (const c of course.cells) c.passed = true;
+    return 'play';
   }
   if (name === 'end') {
-    state.distance = course.runwayZ - 60; state.x = 6; state.alt = 90; state.speed = 96;
-    state.ringsHit = 13; state.score = 2040; state.bestCombo = 5; state.time = 88;
-    state.finished = true; state.landed = true;
-    return { screen: SCREEN_OVER, best: 2040 };
+    state.distance = course.runwayZ + 260; state.x = 0; state.alt = 60;
+    state.speed = 64; state.score = 2965; state.ringsHit = 13; state.cellsGot = 7;
+    state.energy = 52; state.bestCombo = 6; state.finished = true; state.landed = true;
+    return 'over';
   }
-  state.distance = 420; state.alt = 820; state.speed = 134; state.time = 4;
-  return { screen: SCREEN_TITLE, best: 0 };
+  state.distance = 900; state.bank = 0.14; state.speed = 146;
+  return 'title';
 }

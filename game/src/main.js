@@ -1,75 +1,80 @@
 // Boot and the game loop: input is read every frame, the world advances in
-// fixed 1/60 s steps, and the renderer paints the result. Screens: title,
-// play, paused and over. ?seed=N fixes the course; ?shot=start|play|
-// approach|end stages a deterministic scene and sets window.__shotReady.
-import { BEST_KEY, STEP } from './config.js';
-import { createWorld, EVENT_HIT, EVENT_LANDED, EVENT_MISS, EVENT_OVER, EVENT_RING } from './world.js';
+// fixed 1/60 s steps, particles trail the interceptor, and the renderer
+// paints the result. Screens: title, play, paused and over. ?seed=N fixes
+// the course; ?shot=start|play|approach|end stages a deterministic scene
+// and sets window.__shotReady.
+import { BEST_KEY, FIELD, STEP } from './config.js';
+import { createWorld, EVENT_CELL, EVENT_HIT, EVENT_LANDED, EVENT_MISS, EVENT_NEARMISS, EVENT_OVER, EVENT_RING } from './world.js';
 import { ACTION_CONFIRM, ACTION_MUTE, ACTION_PAUSE, ACTION_RESTART, createInput } from './input.js';
-import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+import { createRenderer } from './render.js';
+import { createEffects } from './effects.js';
 import { stageShot } from './shots.js';
 import { createAudio } from './audio.js';
 
-const MAX_FRAME = 0.25;
-const params = new URLSearchParams(window.location.search);
-const shot = params.get('shot');
-const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
-const seed = Number.isInteger(seedParam) ? seedParam : 20261126;
-
 const canvas = document.getElementById('game');
-const status = document.getElementById('status');
+canvas.width = FIELD.width; canvas.height = FIELD.height;
+const params = new URLSearchParams(location.search);
+const seed = Number(params.get('seed') || 20261126) >>> 0;
 const world = createWorld(seed);
-const renderer = createRenderer(canvas);
+const input = createInput(canvas);
+const effects = createEffects();
+const renderer = createRenderer(canvas, effects);
 const audio = createAudio();
+let best = 0;
+try { best = Number(localStorage.getItem(BEST_KEY) || 0) || 0; } catch { best = 0; }
 
-function readBest() { try { return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0; } catch { return 0; } }
-function saveBest(v) { try { window.localStorage.setItem(BEST_KEY, String(v)); } catch { /* private mode */ } }
+let mode = 'title';
+let time = 0;
+let accumulator = 0;
+let lastStamp = null;
 
-if (shot) {
-  const scene = stageShot(shot, world);
-  let painted = 0;
-  const paint = () => {
-    renderer.draw(world.state, world.course, scene.screen, scene.best);
-    painted += 1;
-    if (painted < 3) requestAnimationFrame(paint); else window.__shotReady = true;
-  };
-  requestAnimationFrame(paint);
-} else {
-  const input = createInput(canvas);
-  let screen = SCREEN_TITLE; let best = readBest();
-  let acc = 0; let last = performance.now();
-  const announce = (m) => { status.textContent = m; };
-  function start() { world.reset(); screen = SCREEN_PLAY; audio.unlock(); announce('Take off. Thread the golden rings.'); }
-  function finish() {
-    screen = SCREEN_OVER;
-    if (world.state.score > best) { best = world.state.score; saveBest(best); }
-    if (world.state.landed) audio.land();
-    announce(world.state.landed ? `Touchdown. Score ${world.state.score}.` : `Flight over. Score ${world.state.score}.`);
+const shot = params.get('shot');
+if (shot) { mode = stageShot(shot, world); renderer.draw(world.state, world.course, { mode, time: 2.4, best }); window.__shotReady = true; }
+
+function startRun() { world.reset(); mode = 'play'; audio.unlock(); }
+function handleEvents(events) {
+  const { state } = world;
+  if (events & EVENT_RING) { audio.ring(); effects.burst(FIELD.width / 2, 300, '#ff3df0'); }
+  if (events & EVENT_CELL) { audio.cell(); effects.burst(FIELD.width / 2, 330, '#2affd5'); }
+  if (events & EVENT_NEARMISS) audio.nearMiss();
+  if (events & EVENT_MISS) audio.miss();
+  if (events & EVENT_HIT) audio.hit();
+  if (events & EVENT_LANDED) audio.landed();
+  if ((events & EVENT_OVER) || (events & EVENT_LANDED)) {
+    mode = 'over';
+    if (state.score > best) { best = state.score; try { localStorage.setItem(BEST_KEY, String(best)); } catch { /* private mode */ } }
   }
-  function frame(now) {
-    requestAnimationFrame(frame);
-    acc += Math.min((now - last) / 1000, MAX_FRAME); last = now;
-    const acts = input.takeActions();
-    if (acts & ACTION_MUTE) announce(audio.toggleMute() ? 'Sound off.' : 'Sound on.');
-    if (acts & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER)) start();
-    else if (acts & ACTION_RESTART && (screen === SCREEN_OVER || screen === SCREEN_PAUSED)) start();
-    else if (acts & ACTION_PAUSE && screen === SCREEN_PLAY) { screen = SCREEN_PAUSED; announce('Paused.'); }
-    else if (acts & (ACTION_PAUSE | ACTION_CONFIRM) && screen === SCREEN_PAUSED) screen = SCREEN_PLAY;
-    if (screen === SCREEN_TITLE) {
-      while (acc >= STEP) { world.step(STEP, { roll: 0.12, pitch: -0.04, throttle: 0 }, true); acc -= STEP; }
-    } else if (screen === SCREEN_PLAY) {
-      while (acc >= STEP && screen === SCREEN_PLAY) {
-        const ev = world.step(STEP, input.axes(), false);
-        acc -= STEP;
-        if (ev & EVENT_RING) audio.ring();
-        if (ev & EVENT_MISS) audio.miss();
-        if (ev & EVENT_HIT) { audio.hit(); announce('Hit a storm cloud.'); }
-        if (ev & (EVENT_OVER | EVENT_LANDED)) finish();
-      }
-    } else acc = 0;
-    audio.update(world.state.speed, screen === SCREEN_PLAY);
-    renderer.draw(world.state, world.course, screen, best);
-  }
-  document.addEventListener('visibilitychange', () => { if (document.hidden && screen === SCREEN_PLAY) screen = SCREEN_PAUSED; });
-  announce('Skylane Archipelago Run. Press Space to take off.');
-  requestAnimationFrame(frame);
 }
+function frame(stamp) {
+  requestAnimationFrame(frame);
+  if (lastStamp === null) lastStamp = stamp;
+  const dt = Math.min(0.1, (stamp - lastStamp) / 1000); lastStamp = stamp;
+  time += dt;
+  const actions = input.takeActions();
+  if (actions & ACTION_MUTE) audio.toggleMute();
+  if (mode === 'title' && (actions & ACTION_CONFIRM)) startRun();
+  else if (mode === 'over' && (actions & (ACTION_CONFIRM | ACTION_RESTART))) startRun();
+  else if (mode === 'play' && (actions & ACTION_PAUSE)) mode = 'pause';
+  else if (mode === 'pause' && (actions & (ACTION_PAUSE | ACTION_CONFIRM))) mode = 'play';
+  if (mode === 'play') {
+    accumulator += dt;
+    while (accumulator >= STEP) {
+      accumulator -= STEP;
+      handleEvents(world.step(STEP, input.axes()));
+      if (mode !== 'play') { accumulator = 0; break; }
+    }
+    const s = world.state;
+    effects.trail(FIELD.width / 2 - s.bank * 26 - 21, 468 + s.pitchVis * 30 + 34, s.boosting, time);
+    effects.trail(FIELD.width / 2 - s.bank * 26 + 21, 468 + s.pitchVis * 30 + 34, s.boosting, time);
+    effects.update(dt);
+    audio.update(s.speed, true, s.boosting);
+  } else if (mode === 'title') {
+    world.step(dt, { roll: Math.sin(time * 0.4) * 0.24, pitch: Math.sin(time * 0.3) * 0.1, boost: false, brake: false }, true);
+    effects.update(dt);
+    audio.update(world.state.speed, false, false);
+  } else {
+    audio.update(0, false, false);
+  }
+  if (!shot) renderer.draw(world.state, world.course, { mode, time, best });
+}
+if (!shot) requestAnimationFrame(frame);

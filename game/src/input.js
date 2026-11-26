@@ -1,7 +1,7 @@
 // Keyboard and mouse flight controls. Held keys (and the mouse position
-// relative to the centre of the canvas) become smooth roll / pitch /
-// throttle axes; one-shot presses are queued as bit flags so a tap between
-// frames is never lost.
+// relative to the centre of the canvas) become smooth roll / pitch axes;
+// Shift fires the afterburner and X is the airbrake. One-shot presses are
+// queued as bit flags so a tap between frames is never lost.
 export const ACTION_CONFIRM = 1;
 export const ACTION_PAUSE = 2;
 export const ACTION_MUTE = 4;
@@ -35,18 +35,15 @@ export function createInput(target) {
     axes() {
       let roll = key('ArrowRight', 'KeyD') - key('ArrowLeft', 'KeyA');
       let pitch = key('ArrowDown', 'KeyS') - key('ArrowUp', 'KeyW');
-      // W/S double as gentle throttle when tapped with Shift held; plain
-      // throttle keys are Shift (up) and Control / X (down).
-      let throttle = (held.has('ShiftLeft') || held.has('ShiftRight') ? 1 : 0)
-        - (held.has('KeyX') || held.has('ControlLeft') ? 1 : 0);
       if (mouseX !== null && roll === 0 && pitch === 0) {
         roll = Math.max(-1, Math.min(1, mouseX * 1.15));
         pitch = Math.max(-1, Math.min(1, mouseY * 1.1));
       }
-      // ArrowUp/Down are the primary pitch; W/S pitch too when no Shift.
-      if (held.has('KeyW') && throttle === 0) pitch = -1;
-      if (held.has('KeyS') && throttle === 0) pitch = 1;
-      return { roll, pitch, throttle };
+      return {
+        roll, pitch,
+        boost: held.has('ShiftLeft') || held.has('ShiftRight'),
+        brake: held.has('KeyX') || held.has('ControlLeft') || held.has('ControlRight'),
+      };
     },
     takeActions() { const t = actions; actions = 0; return t; },
   };
