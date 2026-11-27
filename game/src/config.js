@@ -1,6 +1,6 @@
-// Tuning for CYBERWING: Purple Protocol. The view is a fixed 1280x720
-// logical canvas that the renderer scales to the window, so gameplay never
-// depends on the display size.
+// Tuning for BAMBURA: Ancient Skies. The view is a fixed 1280x720 logical
+// canvas that the renderer scales to the window, so gameplay never depends
+// on the display size.
 export const FIELD = { width: 1280, height: 720, horizon: 252 };
 export const STEP = 1 / 60;
 export const PLANE = {
@@ -14,10 +14,10 @@ export const PLANE = {
 export const COURSE = { rings: 14, ringSpacing: 1150, firstRing: 1500, runwayAfter: 2100, ringRadius: 96, cellRadius: 74 };
 export const HULL = 3;
 export const SCORE = { ring: 100, centreBonus: 50, landing: 400, cell: 40, nearMiss: 25 };
-export const BEST_KEY = 'cyberwing-purple-protocol.best';
+export const BEST_KEY = 'bambura-ancient-skies.best';
 export const FONT = 'ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace';
 export const PALETTE = {
-  ink: '#f2eaff', muted: '#a58fd6', violet: '#a64dff', magenta: '#ff3df0',
-  purple: '#7b2ff7', deepPurple: '#4c1d95', red: '#ff2e4d', hotRed: '#ff5470',
-  cyan: '#39e6ff', teal: '#2affd5', amber: '#ffc94d', panel: '#0a0618',
+  ink: '#fdf6e0', muted: '#d8c49a', gold: '#ffb703', deepGold: '#e07b39',
+  terracotta: '#c1440e', red: '#b02a1e', turquoise: '#2a9d8f', teal: '#0e7c86',
+  sand: '#e9cf8f', bronze: '#8a5a2b', panel: '#3b2416',
 };

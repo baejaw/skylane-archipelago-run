@@ -1,6 +1,6 @@
-// Particle effects: thruster trail, gate-pass bursts, cell sparkles and
-// speed streaks. A fixed pool, allocated once; update() advances and
-// culls, draw() paints additive glows behind the aircraft.
+// Particle effects: dust trail behind the bamboo wings, gate-pass bursts,
+// scarab sparkles and speed streaks. A fixed pool, allocated once;
+// update() advances and culls, draw() paints glows behind the aircraft.
 export function createEffects() {
   const POOL = 260;
   const parts = [];
@@ -16,7 +16,7 @@ export function createEffects() {
       for (let i = 0; i < n; i += 1) {
         spawn(x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 6,
           (Math.random() - 0.5) * 22, 66 + Math.random() * 60, 0.42 + Math.random() * 0.3,
-          boosting ? 3.4 : 2.2, boosting ? '#ff2e4d' : '#a64dff');
+          boosting ? 3.4 : 2.2, boosting ? '#ff7847' : '#e8a33d');
       }
       void time;
     },

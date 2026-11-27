@@ -1,8 +1,8 @@
-// CYBERWING's flight model and course, with no drawing and no browser in
-// it. A cyborg interceptor flies a seeded neon archipelago course: 14 data
-// gates, energy cells floating between them, storm cells that cost hull,
-// near-miss bonuses for skimming a storm, an afterburner that burns energy,
-// and a final approach to a lit runway strip.
+// BAMBURA's flight model and course, with no drawing and no browser in
+// it. A bamboo ornithopter flies a seeded ancient-desert course: 14 sun
+// gates, golden scarabs floating between them, sandstorms that cost frame,
+// near-miss bonuses for skimming a storm, a tailwind boost that burns
+// wind, and a final approach to the stone Strip of Kings.
 import { COURSE, HULL, PLANE, SCORE } from './config.js';
 import { createRandom, hash01 } from './random.js';
 
@@ -25,7 +25,7 @@ export function buildCourse(seed) {
       passed: false, hit: false,
     });
   }
-  // One energy cell floats between each pair of gates, near the racing line.
+  // One golden scarab floats between each pair of gates, near the racing line.
   const cells = [];
   for (let i = 0; i < COURSE.rings - 1; i += 1) {
     const a = rings[i]; const b = rings[i + 1];
@@ -50,12 +50,12 @@ export function buildCourse(seed) {
 }
 
 // Scenery for one 300-unit stretch of ground, derived from its index so it
-// is identical on every visit: neon crop plots, a cyber tower cluster, wind
-// turbines, a beacon harbour, dark pines and a ridge.
+// is identical on every visit: a palm oasis, pyramids, a sphinx, a columned
+// temple, a mud-brick village, palm groves and broken ruins.
 export function sceneryAt(index) {
   const a = hash01(index * 3 + 11); const b = hash01(index * 7 + 29); const c = hash01(index * 13 + 5);
-  const kinds = ['fields', 'village', 'turbines', 'harbour', 'pines', 'fields', 'village', 'ridge'];
-  return { kind: kinds[Math.floor(a * kinds.length)], side: b < 0.5 ? -1 : 1, off: 190 + b * 420, v: c };
+  const kinds = ['oasis', 'pyramid', 'sphinx', 'temple', 'village', 'palms', 'ruins', 'pyramid'];
+  return { kind: kinds[Math.floor(a * kinds.length)], side: b < 0.5 ? -1 : 1, off: 300 + b * 560, v: c };
 }
 
 export function createWorld(seed) {
@@ -113,10 +113,10 @@ export function createWorld(seed) {
         state.bestCombo = Math.max(state.bestCombo, state.combo);
         const centre = d <= COURSE.ringRadius * 0.42;
         state.score += SCORE.ring + (centre ? SCORE.centreBonus : 0) + (state.combo - 1) * 15;
-        state.message = centre ? 'DEAD CENTRE! +' + (SCORE.ring + SCORE.centreBonus) : 'GATE LOCKED! +' + SCORE.ring;
+        state.message = centre ? 'DEAD CENTRE! +' + (SCORE.ring + SCORE.centreBonus) : 'SUN GATE! +' + SCORE.ring;
         state.messageT = 1.15; events |= EVENT_RING;
       } else {
-        state.combo = 0; state.message = 'Gate missed'; state.messageT = 0.9; events |= EVENT_MISS;
+        state.combo = 0; state.message = 'Sun gate missed'; state.messageT = 0.9; events |= EVENT_MISS;
       }
     }
     for (const cell of course.cells) {
@@ -127,7 +127,7 @@ export function createWorld(seed) {
         cell.taken = true; state.cellsGot += 1;
         state.energy = Math.min(PLANE.energyMax, state.energy + PLANE.cellEnergy);
         state.score += SCORE.cell;
-        state.message = 'ENERGY CELL +' + SCORE.cell; state.messageT = 0.85; events |= EVENT_CELL;
+        state.message = 'SCARAB CAUGHT +' + SCORE.cell; state.messageT = 0.85; events |= EVENT_CELL;
       }
     }
     for (const cloud of course.clouds) {
@@ -136,7 +136,7 @@ export function createWorld(seed) {
       const d = Math.hypot(state.x - cloud.x, state.alt - cloud.alt);
       if (d < cloud.r && state.invulnerable <= 0) {
         state.hull -= 1; state.invulnerable = PLANE.invulnerable; state.shake = 1; state.flash = 1;
-        state.combo = 0; state.message = 'STORM HIT! Hull ' + state.hull + ' left'; state.messageT = 1.3;
+        state.combo = 0; state.message = 'SANDSTORM HIT! Frame ' + state.hull + ' left'; state.messageT = 1.3;
         events |= EVENT_HIT;
         if (state.hull <= 0) { state.finished = true; events |= EVENT_OVER; }
       } else if (d >= cloud.r && d < cloud.r + 72 && state.invulnerable <= 0) {
@@ -150,7 +150,7 @@ export function createWorld(seed) {
       if (onRunway) {
         state.landed = true; state.score += SCORE.landing;
         state.message = 'Touchdown!'; events |= EVENT_LANDED;
-      } else { state.message = 'Down in the neon sea'; events |= EVENT_OVER; }
+      } else { state.message = 'Down in the desert sands'; events |= EVENT_OVER; }
     }
     if (state.distance >= course.totalZ && !state.finished) {
       state.finished = true;

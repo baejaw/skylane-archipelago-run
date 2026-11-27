@@ -34,8 +34,8 @@ if (shot) { mode = stageShot(shot, world); renderer.draw(world.state, world.cour
 function startRun() { world.reset(); mode = 'play'; audio.unlock(); }
 function handleEvents(events) {
   const { state } = world;
-  if (events & EVENT_RING) { audio.ring(); effects.burst(FIELD.width / 2, 300, '#ff3df0'); }
-  if (events & EVENT_CELL) { audio.cell(); effects.burst(FIELD.width / 2, 330, '#2affd5'); }
+  if (events & EVENT_RING) { audio.ring(); effects.burst(FIELD.width / 2, 300, '#ffb703'); }
+  if (events & EVENT_CELL) { audio.cell(); effects.burst(FIELD.width / 2, 330, '#2a9d8f'); }
   if (events & EVENT_NEARMISS) audio.nearMiss();
   if (events & EVENT_MISS) audio.miss();
   if (events & EVENT_HIT) audio.hit();
