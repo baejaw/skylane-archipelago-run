@@ -16,7 +16,7 @@ export function createEffects() {
       for (let i = 0; i < n; i += 1) {
         spawn(x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 6,
           (Math.random() - 0.5) * 22, 66 + Math.random() * 60, 0.42 + Math.random() * 0.3,
-          boosting ? 3.4 : 2.2, boosting ? '#ff7847' : '#e8a33d');
+          boosting ? 3.4 : 2.2, boosting ? '#e08a5a' : '#d9a44e');
       }
       void time;
     },

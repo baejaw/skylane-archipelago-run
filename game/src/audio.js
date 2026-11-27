@@ -38,6 +38,8 @@ export function createAudio() {
     cell() { tone(1560, 0, 0.08, 'square', 0.07); tone(2093, 0.05, 0.12, 'square', 0.06); },
     nearMiss() { tone(1174, 0, 0.1, 'triangle', 0.1); },
     hit() { tone(82, 0, 0.3, 'sawtooth', 0.2); tone(55, 0.02, 0.34, 'square', 0.14); },
+    shot() { tone(1750, 0, 0.05, 'square', 0.04); tone(840, 0.01, 0.06, 'sawtooth', 0.028); },
+    down() { tone(392, 0, 0.12, 'triangle', 0.12); tone(523, 0.08, 0.12, 'triangle', 0.12); tone(659, 0.16, 0.24, 'triangle', 0.12); },
     landed() { tone(523, 0, 0.16, 'triangle'); tone(659, 0.12, 0.16, 'triangle'); tone(784, 0.24, 0.3, 'triangle'); },
   };
 }

@@ -12,9 +12,9 @@ const PAUSE = new Set(['KeyP', 'Escape']);
 export function createInput(target) {
   const held = new Set();
   let actions = 0;
-  let mouseX = null; let mouseY = null;
+  let mouseX = null; let mouseY = null; let pointerFire = false;
   window.addEventListener('keydown', (e) => {
-    if (CONFIRM.has(e.code)) { if (!e.repeat) actions |= ACTION_CONFIRM; }
+    if (CONFIRM.has(e.code)) { if (!e.repeat) actions |= ACTION_CONFIRM; held.add(e.code); }
     else if (PAUSE.has(e.code)) { if (!e.repeat) actions |= ACTION_PAUSE; }
     else if (e.code === 'KeyM') { if (!e.repeat) actions |= ACTION_MUTE; }
     else if (e.code === 'KeyR') { if (!e.repeat) actions |= ACTION_RESTART; }
@@ -28,7 +28,8 @@ export function createInput(target) {
     mouseX = ((e.clientX - r.left) / r.width) * 2 - 1;
     mouseY = ((e.clientY - r.top) / r.height) * 2 - 1;
   });
-  target.addEventListener('pointerdown', () => { actions |= ACTION_CONFIRM; });
+  target.addEventListener('pointerdown', () => { actions |= ACTION_CONFIRM; pointerFire = true; });
+  window.addEventListener('pointerup', () => { pointerFire = false; });
   target.addEventListener('pointerleave', () => { mouseX = null; mouseY = null; });
   const key = (a, b) => (held.has(a) || held.has(b) ? 1 : 0);
   return {
@@ -43,6 +44,7 @@ export function createInput(target) {
         roll, pitch,
         boost: held.has('ShiftLeft') || held.has('ShiftRight'),
         brake: held.has('KeyX') || held.has('ControlLeft') || held.has('ControlRight'),
+        fire: held.has('Space') || held.has('KeyF') || pointerFire,
       };
     },
     takeActions() { const t = actions; actions = 0; return t; },

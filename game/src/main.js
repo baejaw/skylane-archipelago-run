@@ -4,7 +4,7 @@
 // the course; ?shot=start|play|approach|end stages a deterministic scene
 // and sets window.__shotReady.
 import { BEST_KEY, FIELD, STEP } from './config.js';
-import { createWorld, EVENT_CELL, EVENT_HIT, EVENT_LANDED, EVENT_MISS, EVENT_NEARMISS, EVENT_OVER, EVENT_RING } from './world.js';
+import { createWorld, EVENT_CELL, EVENT_HIT, EVENT_LANDED, EVENT_MISS, EVENT_NEARMISS, EVENT_OVER, EVENT_RING, EVENT_SHOOTDOWN, EVENT_SHOT } from './world.js';
 import { ACTION_CONFIRM, ACTION_MUTE, ACTION_PAUSE, ACTION_RESTART, createInput } from './input.js';
 import { createRenderer } from './render.js';
 import { createEffects } from './effects.js';
@@ -34,11 +34,13 @@ if (shot) { mode = stageShot(shot, world); renderer.draw(world.state, world.cour
 function startRun() { world.reset(); mode = 'play'; audio.unlock(); }
 function handleEvents(events) {
   const { state } = world;
-  if (events & EVENT_RING) { audio.ring(); effects.burst(FIELD.width / 2, 300, '#ffb703'); }
-  if (events & EVENT_CELL) { audio.cell(); effects.burst(FIELD.width / 2, 330, '#2a9d8f'); }
+  if (events & EVENT_RING) { audio.ring(); effects.burst(FIELD.width / 2, 300, '#d9a441'); }
+  if (events & EVENT_CELL) { audio.cell(); effects.burst(FIELD.width / 2, 330, '#3f8f83'); }
   if (events & EVENT_NEARMISS) audio.nearMiss();
   if (events & EVENT_MISS) audio.miss();
   if (events & EVENT_HIT) audio.hit();
+  if (events & EVENT_SHOT) audio.shot();
+  if (events & EVENT_SHOOTDOWN) { audio.down(); effects.burst(FIELD.width / 2, 300, '#c9573f'); }
   if (events & EVENT_LANDED) audio.landed();
   if ((events & EVENT_OVER) || (events & EVENT_LANDED)) {
     mode = 'over';
